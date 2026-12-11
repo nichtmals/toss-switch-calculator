@@ -92,6 +92,11 @@
     font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;
   }
   .chips button.is-active{background:var(--blue-weak);color:var(--blue);font-weight:700}
+  /* 금액 프리세은 균등 폭으로 줄을 맞춰요 (6개·3열, 7개·4열) */
+  .chips--amount{display:flex;flex-wrap:wrap;gap:6px}
+  .chips--amount button{flex:1 1 0;height:32px;padding:0 2px;font-size:13px;border-radius:10px;white-space:nowrap}
+  .chips--amount[data-cols="3"] button{min-width:calc(33.333% - 4px)}
+  .chips--amount[data-cols="4"] button{min-width:calc(25% - 4.5px)}
 
   .segmented{display:flex;gap:4px;background:var(--bg);border-radius:11px;padding:3px;margin-top:9px}
   .segmented button{
@@ -287,10 +292,12 @@
               <span class="unit">원</span>
             </div>
           </div>
-          <div class="chips" data-target="d-principal" aria-label="금액 빠른 선택">
+          <div class="chips chips--amount" data-cols="3" data-target="d-principal" aria-label="금액 빠른 선택">
+            <button type="button" data-val="100000">10만</button>
+            <button type="button" data-val="500000">50만</button>
+            <button type="button" data-val="1000000">100만</button>
             <button type="button" data-val="5000000">500만</button>
-            <button type="button" data-val="10000000">1,000만</button>
-            <button type="button" data-val="30000000">3,000만</button>
+            <button type="button" data-val="10000000">1천만</button>
             <button type="button" data-val="100000000">1억</button>
           </div>
         </div>
@@ -414,11 +421,14 @@
               <span class="unit">원</span>
             </div>
           </div>
-          <div class="chips" data-target="l-balance" aria-label="금액 빠른 선택">
-            <button type="button" data-val="10000000">1,000만</button>
-            <button type="button" data-val="30000000">3,000만</button>
-            <button type="button" data-val="50000000">5,000만</button>
+          <div class="chips chips--amount" data-cols="4" data-target="l-balance" aria-label="금액 빠른 선택">
+            <button type="button" data-val="5000000">500만</button>
+            <button type="button" data-val="10000000">1천만</button>
             <button type="button" data-val="100000000">1억</button>
+            <button type="button" data-val="200000000">2억</button>
+            <button type="button" data-val="300000000">3억</button>
+            <button type="button" data-val="400000000">4억</button>
+            <button type="button" data-val="500000000">5억</button>
           </div>
         </div>
 
