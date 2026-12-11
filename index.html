@@ -1,0 +1,1293 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#F2F4F6">
+<title>갈아타기 계산기</title>
+<style>
+  :root{
+    --bg:#F2F4F6;
+    --surface:#FFFFFF;
+    --blue:#3182F6;
+    --blue-weak:#E8F3FF;
+    --blue-deep:#1B64DA;
+    --ink:#191F28;
+    --ink2:#4E5968;
+    --ink3:#8B95A1;
+    --ink4:#B0B8C1;
+    --line:#EDF0F3;
+    --red:#F04452;
+    --red-weak:#FDEDEE;
+    --amber:#C26B00;
+    --amber-weak:#FFF4E5;
+    --shadow-card:0 1px 2px rgba(17,24,39,.02);
+    --shadow-float:0 12px 40px rgba(17,24,39,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{-webkit-text-size-adjust:100%}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic",system-ui,sans-serif;
+    font-size:16px;line-height:1.45;letter-spacing:-.01em;word-break:keep-all;
+    min-height:100vh;
+  }
+  button,input{font-family:inherit;letter-spacing:inherit}
+  button{cursor:pointer}
+  .app{max-width:440px;margin:0 auto;min-height:100vh;background:var(--bg);padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+
+  /* ---------- 상단 앱바 ---------- */
+  .appbar{
+    position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;
+    padding:calc(10px + env(safe-area-inset-top)) 20px 8px;
+    background:rgba(242,244,246,.94);backdrop-filter:saturate(150%) blur(12px);
+  }
+  .appbar__logo{width:32px;height:32px;border-radius:10px;background:var(--blue);display:grid;place-items:center;color:#fff;flex:none}
+  .appbar__text{min-width:0}
+  .appbar__title{font-size:16px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+  .appbar__sub{font-size:11.5px;color:var(--ink3);font-weight:500;margin-top:2px}
+  .iconbtn{margin-left:auto;width:36px;height:36px;border:0;background:transparent;color:var(--ink2);display:grid;place-items:center;border-radius:10px;flex:none}
+  .iconbtn:active{background:rgba(25,31,40,.05)}
+
+  .lede{padding:6px 20px 16px}
+  .lede h1{margin:0;font-size:21px;line-height:1.36;font-weight:800;letter-spacing:-.035em}
+  .lede p{margin:7px 0 0;font-size:13.5px;color:var(--ink2);font-weight:500}
+
+  /* ---------- 탭 ---------- */
+  .tabs{padding:0 20px 16px}
+  .seg{display:flex;background:#E5E8EB;border-radius:14px;padding:4px;gap:4px}
+  .seg button{
+    flex:1;height:40px;border:0;border-radius:11px;background:transparent;color:var(--ink2);
+    font-size:15px;font-weight:700;letter-spacing:-.02em;transition:background .15s,color .15s,box-shadow .15s;
+  }
+  .seg button.is-active{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(17,24,39,.10)}
+  .seg button:not(.is-active):active{background:rgba(255,255,255,.5)}
+
+  .body{padding:0 20px}
+
+  /* ---------- 카드 / 필드 ---------- */
+  .card{background:var(--surface);border-radius:20px;padding:2px 20px 4px;box-shadow:var(--shadow-card)}
+  .card + .card{margin-top:10px}
+  .card__head{display:flex;align-items:center;gap:6px;padding:16px 0 4px;font-size:13px;font-weight:700;color:var(--ink3);letter-spacing:-.01em}
+  .card__head b{color:var(--blue);font-weight:800}
+  .field{padding:10px 0 12px;border-top:1px solid var(--line)}
+  .card__head + .field{border-top:0}
+  .row{display:flex;align-items:center;gap:10px;min-height:34px}
+  .row__label{font-size:14.5px;font-weight:600;color:var(--ink2);white-space:nowrap}
+  .row__input{flex:1;display:flex;align-items:baseline;justify-content:flex-end;gap:3px;min-width:0}
+  .row__input input{
+    width:100%;min-width:0;border:0;background:transparent;padding:0;text-align:right;
+    font-size:19px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.02em;outline:none;
+  }
+  .row__input input::placeholder{color:var(--ink4);font-weight:600}
+  .row__input .unit{font-size:14px;font-weight:600;color:var(--ink3);flex:none}
+  .row__input.is-rate input{font-size:19px}
+  .hint{margin:7px 0 0;font-size:12px;line-height:1.5;color:var(--ink3);font-weight:500}
+  .hint b{color:var(--ink2);font-weight:700}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .chips button{
+    height:30px;padding:0 11px;border:0;border-radius:9px;background:var(--bg);color:var(--ink2);
+    font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;
+  }
+  .chips button.is-active{background:var(--blue-weak);color:var(--blue);font-weight:700}
+
+  .segmented{display:flex;gap:4px;background:var(--bg);border-radius:11px;padding:3px;margin-top:9px}
+  .segmented button{
+    flex:1;height:34px;border:0;border-radius:8px;background:transparent;color:var(--ink3);
+    font-size:12.5px;font-weight:700;line-height:1.15;
+  }
+  .segmented button.is-active{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(17,24,39,.10)}
+
+  [hidden]{display:none !important}
+
+  /* ---------- CTA ---------- */
+  .btn-primary{
+    width:100%;height:56px;margin-top:16px;border:0;border-radius:16px;background:var(--blue);color:#fff;
+    font-size:17px;font-weight:700;letter-spacing:-.01em;
+    transition:transform .12s ease,background .15s ease;
+  }
+  .btn-primary:active{transform:scale(.985);background:var(--blue-deep)}
+  .form-error{display:none;margin:10px 2px 0;color:var(--red);font-size:13px;font-weight:600}
+  .form-error.is-on{display:block}
+
+  /* ---------- 결과 카드 ---------- */
+  .result-wrap{margin-top:24px;scroll-margin-top:72px}
+  .result{
+    background:#fff;border-radius:24px;padding:22px 20px 20px;box-shadow:var(--shadow-float);
+    opacity:0;transform:translateY(8px);transition:opacity .28s ease,transform .28s ease;
+  }
+  .result-wrap.is-in .result{opacity:1;transform:none}
+  .badge{
+    display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:8px;
+    font-size:12.5px;font-weight:800;letter-spacing:-.01em;
+  }
+  .badge--good{background:var(--blue-weak);color:var(--blue)}
+  .badge--bad{background:var(--bg);color:var(--ink2)}
+  .badge--tie{background:var(--amber-weak);color:var(--amber)}
+  .result__cap{margin:16px 0 2px;font-size:13.5px;font-weight:600;color:var(--ink3)}
+  .result__amount{
+    margin:2px 0 0;font-size:34px;line-height:1.16;font-weight:800;letter-spacing:-.045em;
+    font-variant-numeric:tabular-nums;color:var(--blue);
+  }
+  .result__amount .won{font-size:20px;font-weight:700;margin-left:3px;letter-spacing:-.02em}
+  .result__amount.is-neg{color:var(--red)}
+  .result__amount.is-zero{color:var(--ink)}
+  .result__sub{margin:10px 0 0;font-size:13px;line-height:1.55;color:var(--ink2);font-weight:500}
+  .result__sub b{color:var(--ink);font-weight:800}
+
+  .compare{margin:16px 0 0;padding:14px 14px 12px;background:#F7F9FB;border-radius:16px}
+  .compare__row{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;min-height:28px}
+  .compare__row + .compare__row{margin-top:6px}
+  .compare__label{font-size:12.5px;font-weight:700;color:var(--ink2);white-space:nowrap}
+  .compare__bar{height:8px;border-radius:99px;background:#E3E8ED;overflow:hidden}
+  .compare__bar span{display:block;height:100%;border-radius:99px;background:var(--ink4);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+  .compare__row--accent .compare__bar span{background:var(--blue)}
+  .compare__val{font-size:12.5px;font-weight:700;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .compare__row--accent .compare__val{color:var(--blue)}
+  .compare__foot{margin:10px 0 0;font-size:11.5px;color:var(--ink3);font-weight:500}
+
+  .metrics{margin:8px 0 0}
+  .metric{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+  .metric span{font-size:13.5px;font-weight:500;color:var(--ink2)}
+  .metric b{font-size:14px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+  .is-neg{color:var(--red) !important}
+  .is-pos{color:var(--blue) !important}
+
+  .btn-reward{
+    width:100%;height:50px;margin-top:8px;border:0;border-radius:14px;background:var(--blue-weak);color:var(--blue);
+    font-size:14.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:7px;
+  }
+  .btn-reward:active{background:#DCEBFF}
+  .ad-chip{display:inline-grid;place-items:center;height:17px;padding:0 5px;border-radius:5px;background:rgba(49,130,246,.16);font-size:10px;font-weight:800;letter-spacing:.02em}
+  .result__note{margin:14px 0 0;font-size:11.5px;line-height:1.55;color:var(--ink3)}
+
+  /* ---------- 광고 지면 ---------- */
+  .ad{margin:16px 0 0}
+  .ad__label{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;color:var(--ink3);letter-spacing:.06em;margin:0 0 6px 2px}
+  .ad__label em{font-style:normal;font-weight:500;letter-spacing:-.01em;color:var(--ink4)}
+  .ad__box{
+    height:88px;border-radius:14px;background:#fff;border:1px dashed #DCE1E6;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    color:var(--ink4);font-size:12.5px;font-weight:600;line-height:1.4;text-align:center;
+  }
+  .ad__box small{font-size:10.5px;font-weight:500;color:#C3CAD2}
+
+  .foot{margin:12px 0 0;padding:0 2px;font-size:11px;line-height:1.6;color:var(--ink3)}
+  .foot p{margin:0 0 6px}
+  .foot b{color:var(--ink2);font-weight:700}
+
+  /* ---------- 시트 / 모달 ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(17,24,39,.45);opacity:0;pointer-events:none;transition:opacity .22s ease;z-index:40}
+  .overlay.is-open{opacity:1;pointer-events:auto}
+  .sheet{
+    position:fixed;left:50%;bottom:0;width:100%;max-width:440px;max-height:88vh;z-index:41;
+    background:#fff;border-radius:26px 26px 0 0;transform:translate(-50%,102%);
+    transition:transform .30s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .sheet.is-open{transform:translate(-50%,0)}
+  .sheet__handle{width:40px;height:4px;border-radius:99px;background:#E5E8EB;margin:10px auto 2px;flex:none}
+  .sheet__head{display:flex;align-items:center;justify-content:space-between;padding:8px 20px 4px;flex:none}
+  .sheet__head h2{margin:0;font-size:18px;font-weight:800;letter-spacing:-.02em}
+  .sheet__head p{margin:2px 0 0;font-size:12px;color:var(--ink3);font-weight:500}
+  .sheet__body{overflow-y:auto;padding:8px 20px 4px;-webkit-overflow-scrolling:touch}
+  .sheet__foot{padding:10px 20px 16px;flex:none;border-top:1px solid var(--line);background:#fff}
+  .sheet__foot .btn-primary{margin-top:0}
+
+  .detail-hero{padding:8px 0 18px;border-bottom:1px solid var(--line)}
+  .detail-hero__cap{margin:0;font-size:12.5px;font-weight:600;color:var(--ink3)}
+  .detail-hero__amount{margin:2px 0 0;font-size:26px;font-weight:800;letter-spacing:-.04em;color:var(--blue);font-variant-numeric:tabular-nums}
+  .detail-hero__amount.is-neg{color:var(--red)}
+  .detail-hero__sub{margin:6px 0 0;font-size:12px;color:var(--ink3)}
+  .tbl{width:100%;border-collapse:collapse;margin:4px 0 0}
+  .tbl tr{border-bottom:1px solid var(--line)}
+  .tbl tr:last-child{border-bottom:0}
+  .tbl td{padding:11px 0;font-size:13.5px;vertical-align:top}
+  .tbl td:first-child{color:var(--ink2);font-weight:500;padding-right:12px}
+  .tbl td:last-child{text-align:right;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tbl tr.is-total td{font-weight:800}
+  .tbl tr.is-total td:first-child{color:var(--ink)}
+  .detail-h{margin:20px 0 4px;font-size:13px;font-weight:800;color:var(--ink3)}
+  .bullets{margin:4px 0 12px;padding:0 0 0 16px;color:var(--ink3);font-size:12px;line-height:1.7}
+  .bullets li{margin:0}
+  .reward{
+    position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;
+    background:rgba(17,24,39,.55);opacity:0;transition:opacity .2s ease;
+  }
+  .reward.is-open{opacity:1}
+  .reward__card{width:100%;max-width:320px;background:#fff;border-radius:22px;padding:22px 20px 18px;text-align:center;position:relative}
+  .reward__tag{display:inline-block;padding:3px 8px;border-radius:6px;background:var(--bg);color:var(--ink3);font-size:10.5px;font-weight:800;letter-spacing:.02em}
+  .reward__card h3{margin:12px 0 6px;font-size:17px;font-weight:800;letter-spacing:-.02em}
+  .reward__card p{margin:0;font-size:12.5px;line-height:1.6;color:var(--ink2);font-weight:500}
+  .reward__progress{height:6px;border-radius:99px;background:#EEF1F4;overflow:hidden;margin:18px 0 8px}
+  .reward__progress span{display:block;height:100%;width:0;background:var(--blue);border-radius:99px;transition:width 3s linear}
+  .reward__count{margin:0 !important;font-size:12px;color:var(--ink3) !important}
+  .reward__count b{color:var(--ink2);font-variant-numeric:tabular-nums}
+  .reward__close{position:absolute;top:8px;right:8px;width:32px;height:32px;border:0;background:transparent;color:var(--ink3);border-radius:8px}
+    .toast{
+    position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,16px);
+    background:rgba(25,31,40,.92);color:#fff;font-size:13px;font-weight:600;padding:11px 16px;border-radius:12px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;max-width:320px;text-align:center;
+  }
+  .toast.is-on{opacity:1;transform:translate(-50%,0)}
+  @media (prefers-reduced-motion:reduce){
+    *{transition-duration:.01ms !important;animation-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="appbar">
+    <div class="appbar__logo" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+        <path d="M4 8h13l-3.2-3.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M20 16H7l3.2 3.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="appbar__text">
+      <div class="appbar__title">갈아타기 계산기</div>
+      <div class="appbar__sub">예·적금 · 대출</div>
+    </div>
+    <button class="iconbtn" id="btn-info" aria-label="계산 기준 보기">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M12 11v5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="12" cy="7.8" r="1.1" fill="currentColor"/>
+      </svg>
+    </button>
+  </header>
+
+  <div class="lede">
+    <h1>지금 갈아타면<br>얼마가 남을까요?</h1>
+    <p>수수료·세금까지 반영해서 세후 손익을 계산해요.</p>
+  </div>
+
+  <nav class="tabs" aria-label="계산 종류">
+    <div class="seg" role="tablist">
+      <button type="button" id="tab-deposit" class="is-active" role="tab" aria-selected="true" aria-controls="panel-deposit" data-tab="deposit">예·적금</button>
+      <button type="button" id="tab-loan" role="tab" aria-selected="false" aria-controls="panel-loan" data-tab="loan">대출</button>
+    </div>
+  </nav>
+
+  <main class="body">
+
+    <!-- ================= 예·적금 ================= -->
+    <section id="panel-deposit" class="panel" role="tabpanel" aria-labelledby="tab-deposit">
+      <div class="card">
+        <div class="card__head">내 예금</div>
+
+        <div class="field">
+          <div class="row">
+            <label class="row__label" for="d-principal">현재 잔액</label>
+            <div class="row__input">
+              <input id="d-principal" data-money type="text" inputmode="numeric" value="30,000,000" aria-label="현재 잔액(원)">
+              <span class="unit">원</span>
+            </div>
+          </div>
+          <div class="chips" data-target="d-principal" aria-label="금액 빠른 선택">
+            <button type="button" data-val="5000000">500만</button>
+            <button type="button" data-val="10000000">1,000만</button>
+            <button type="button" data-val="30000000">3,000만</button>
+            <button type="button" data-val="100000000">1억</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="row">
+            <label class="row__label" for="d-term">가입 기간</label>
+            <div class="row__input">
+              <input id="d-term" data-money type="text" inputmode="numeric" value="24" aria-label="가입 기간(개월)">
+              <span class="unit">개월</span>
+            </div>
+          </div>
+          <div class="chips" data-target="d-term" aria-label="가입 기간 빠른 선택">
+            <button type="button" data-val="6">6개월</button>
+            <button type="button" data-val="12">12개월</button>
+            <button type="button" data-val="24">24개월</button>
+            <button type="button" data-val="36">36개월</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="row">
+            <label class="row__label" for="d-elapsed">지난 기간</label>
+            <div class="row__input">
+              <input id="d-elapsed" data-money type="text" inputmode="numeric" value="6" aria-label="지난 기간(개월)">
+              <span class="unit">개월</span>
+            </div>
+          </div>
+          <div class="chips" data-target="d-elapsed" aria-label="지난 기간 빠른 선택">
+            <button type="button" data-val="0">0</button>
+            <button type="button" data-val="3">3개월</button>
+            <button type="button" data-val="6">6개월</button>
+            <button type="button" data-val="12">12개월</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="row">
+            <label class="row__label" for="d-oldrate">기존 금리</label>
+            <div class="row__input is-rate">
+              <input id="d-oldrate" data-money data-decimal type="text" inputmode="decimal" value="2.9" aria-label="기존 금리(%)">
+              <span class="unit">%</span>
+            </div>
+          </div>
+          <div class="chips" data-target="d-oldrate" aria-label="기존 금리 빠른 선택">
+            <button type="button" data-val="2.40">2.4%</button>
+            <button type="button" data-val="2.90">2.9%</button>
+            <button type="button" data-val="3.20">3.2%</button>
+            <button type="button" data-val="3.50">3.5%</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__head">중도해지 <span aria-hidden="true">·</span> 새 상품</div>
+
+        <div class="field">
+          <div class="row">
+            <span class="row__label">중도해지 이율</span>
+            <div class="row__input" id="d-early-amount-wrap" hidden>
+              <input id="d-earlyamount" data-money type="text" inputmode="numeric" value="0" aria-label="중도해지로 받는 이자(원)">
+              <span class="unit">원</span>
+            </div>
+          </div>
+          <div class="segmented" data-group="earlyMode" role="group" aria-label="중도해지 이율 입력 방식">
+            <button type="button" class="is-active" data-value="ratio" aria-pressed="true">약정금리 50%</button>
+            <button type="button" data-value="ratio30" aria-pressed="false">약정금리 30%</button>
+            <button type="button" data-value="amount" aria-pressed="false">직접 입력</button>
+          </div>
+          <div class="chips" id="d-earlyratio-chips" data-target="d-earlyratio" aria-label="중도해지이율 비율">
+            <button type="button" data-val="10">10%</button>
+            <button type="button" data-val="30">30%</button>
+            <button type="button" data-val="50" class="is-active">50%</button>
+            <button type="button" data-val="70">70%</button>
+            <button type="button" data-val="100">100%</button>
+          </div>
+          <input id="d-earlyratio" type="hidden" value="50">
+          <p class="hint" id="hint-early">지금 해지하면 받는 이자를 계산해 드려요.</p>
+        </div>
+
+        <div class="field">
+          <div class="row">
+            <label class="row__label" for="d-newrate">신규 금리</label>
+            <div class="row__input is-rate">
+              <input id="d-newrate" data-money data-decimal type="text" inputmode="decimal" value="3.9" aria-label="신규 상품 금리(%)">
+              <span class="unit">%</span>
+            </div>
+          </div>
+          <div class="chips" data-target="d-newrate" aria-label="신규 금리 빠른 선택">
+            <button type="button" data-val="3.20">3.2%</button>
+            <button type="button" data-val="3.50">3.5%</button>
+            <button type="button" data-val="3.90">3.9%</button>
+            <button type="button" data-val="4.20">4.2%</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="row"><span class="row__label">세금</span></div>
+          <div class="segmented" data-group="tax" role="group" aria-label="세금 구분">
+            <button type="button" class="is-active" data-value="taxed" aria-pressed="true">일반과세 15.4%</button>
+            <button type="button" data-value="exempt" aria-pressed="false">비과세</button>
+          </div>
+          <p class="hint">이자소득세는 만기·해지 때 원천징수돼요.</p>
+        </div>
+      </div>
+
+      <button type="button" class="btn-primary" id="btn-deposit">갈아타면 얼마 남을까?</button>
+      <p class="form-error" id="err-deposit" role="alert"></p>
+    </section>
+
+    <!-- ================= 대출 ================= -->
+    <section id="panel-loan" class="panel" role="tabpanel" aria-labelledby="tab-loan" hidden>
+      <div class="card">
+        <div class="card__head">내 대출</div>
+
+        <div class="field">
+          <div class="row">
+            <label class="row__label" for="l-balance">대출 잔액</label>
+            <div class="row__input">
+              <input id="l-balance" data-money type="text" inputmode="numeric" value="30,000,000" aria-label="대출 잔액(원)">
+              <span class="unit">원</span>
+            </div>
+          </div>
+          <div class="chips" data-target="l-balance" aria-label="금액 빠른 선택">
+            <button type="button" data-val="10000000">1,000만</button>
+            <button type="button" data-val="30000000">3,000만</button>
+            <button type="button" data-val="50000000">5,000만</button>
+            <button type="button" data-val="100000000">1억</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="row">
+            <label class="row__label" for="l-remain">남은 기간</label>
+            <div class="row__input">
+              <input id="l-remain" data-money type="text" inputmode="numeric" value="48" aria-label="남은 기간(개월)">
+              <span class="unit">개월</span>
+            </div>
+          </div>
+          <div class="chips" data-target="l-remain" aria-label="남은 기간 빠른 선택">
+            <button type="button" data-val="12">12개월</button>
+            <button type="button" data-val="24">24개월</button>
+            <button type="button" data-val="36">36개월</button>
+            <button type="button" data-val="60">60개월</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="row"><span class="row__label">상환 방식</span></div>
+          <div class="segmented" data-group="method" role="group" aria-label="상환 방식">
+            <button type="button" class="is-active" data-value="equal" aria-pressed="true">원리금균등</button>
+            <button type="button" data-value="principal" aria-pressed="false">원금균등</button>
+            <button type="button" data-value="bullet" aria-pressed="false">만기일시</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="row">
+            <label class="row__label" for="l-oldrate">기존 금리</label>
+            <div class="row__input is-rate">
+              <input id="l-oldrate" data-money data-decimal type="text" inputmode="decimal" value="5.2" aria-label="기존 금리(%)">
+              <span class="unit">%</span>
+            </div>
+          </div>
+          <div class="chips" data-target="l-oldrate" aria-label="기존 금리 빠른 선택">
+            <button type="button" data-val="4.00">4.0%</button>
+            <button type="button" data-val="4.50">4.5%</button>
+            <button type="button" data-val="5.20">5.2%</button>
+            <button type="button" data-val="6.00">6.0%</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__head">갈아탈 조건</div>
+
+        <div class="field">
+          <div class="row">
+            <label class="row__label" for="l-newrate">신규 금리</label>
+            <div class="row__input is-rate">
+              <input id="l-newrate" data-money data-decimal type="text" inputmode="decimal" value="4.0" aria-label="신규 금리(%)">
+              <span class="unit">%</span>
+            </div>
+          </div>
+          <div class="chips" data-target="l-newrate" aria-label="신규 금리 빠른 선택">
+            <button type="button" data-val="3.30">3.3%</button>
+            <button type="button" data-val="3.70">3.7%</button>
+            <button type="button" data-val="4.00">4.0%</button>
+            <button type="button" data-val="4.40">4.4%</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="row">
+            <label class="row__label" for="l-feerate">중도상환수수료율</label>
+            <div class="row__input is-rate">
+              <input id="l-feerate" data-money data-decimal type="text" inputmode="decimal" value="1.2" aria-label="중도상환수수료율(%)">
+              <span class="unit">%</span>
+            </div>
+          </div>
+          <div class="chips" data-target="l-feerate" aria-label="수수료율 빠른 선택">
+            <button type="button" data-val="0">0%</button>
+            <button type="button" data-val="0.70">0.7%</button>
+            <button type="button" data-val="1.20">1.2%</button>
+            <button type="button" data-val="2.00">2.0%</button>
+          </div>
+          <div class="segmented" data-group="feeMode" role="group" aria-label="수수료 계산 방식">
+            <button type="button" class="is-active" data-value="prorated" aria-pressed="true">잔존기간 일할</button>
+            <button type="button" data-value="flat" aria-pressed="false">정률</button>
+          </div>
+          <div class="row" id="l-total-wrap" style="margin-top:10px">
+            <label class="row__label" for="l-total">총 대출 기간</label>
+            <div class="row__input">
+              <input id="l-total" data-money type="text" inputmode="numeric" value="60" aria-label="총 대출 기간(개월)">
+              <span class="unit">개월</span>
+            </div>
+          </div>
+          <p class="hint" id="hint-fee">중도상환수수료와 부대비용을 계산해 드려요.</p>
+        </div>
+
+        <div class="field">
+          <div class="row">
+            <label class="row__label" for="l-extra">부대비용</label>
+            <div class="row__input">
+              <input id="l-extra" data-money type="text" inputmode="numeric" value="300,000" aria-label="부대비용(원)">
+              <span class="unit">원</span>
+            </div>
+          </div>
+          <div class="chips" data-target="l-extra" aria-label="부대비용 빠른 선택">
+            <button type="button" data-val="0">없음</button>
+            <button type="button" data-val="100000">10만</button>
+            <button type="button" data-val="300000">30만</button>
+            <button type="button" data-val="500000">50만</button>
+          </div>
+          <p class="hint">인지세·근저당 설정·말소 비용 등 실제로 드는 돈이에요.</p>
+        </div>
+      </div>
+
+      <button type="button" class="btn-primary" id="btn-loan">갈아타면 얼마 남을까?</button>
+      <p class="form-error" id="err-loan" role="alert"></p>
+    </section>
+
+    <!-- ================= 결과 ================= -->
+    <div id="result" class="result-wrap" hidden aria-live="polite"></div>
+
+    <!-- 스크롤 하단 배너 지면 (앱인토스 심사 가이드: 상단 배치 금지, 스크롤 화면은 중간/하단) -->
+    <section class="ad" aria-label="광고">
+      <div class="ad__label"><span>AD</span><em>광고</em></div>
+      <div class="ad__box" id="banner-container">
+        <span>광고 지면</span>
+        <small>앱인토스 콘솔에서 배너 광고 그룹을 연결해요</small>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <p><b>참고용 계산이에요.</b> 실제 금융회사 약관·세법·수수료에 따라 달라질 수 있어요. 예금은 단리·잔액 기준, 대출 수수료는 은행 약관 기준이에요.</p>
+    </footer>
+  </main>
+</div>
+
+<div id="overlay" class="overlay"></div>
+
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" aria-hidden="true">
+  <div class="sheet__handle" aria-hidden="true"></div>
+  <div class="sheet__head">
+    <div>
+      <h2 id="sheet-title">상세 비교</h2>
+      <p id="sheet-sub">광고 시청 보상으로 열렸어요</p>
+    </div>
+    <button type="button" class="iconbtn" id="sheet-close" aria-label="닫기">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="sheet__body" id="sheet-body"></div>
+  <div class="sheet__foot">
+    <button type="button" class="btn-primary" id="sheet-save">결과 저장하기</button>
+  </div>
+</div>
+
+<div id="reward" class="reward" hidden>
+  <div class="reward__card" role="dialog" aria-modal="true" aria-labelledby="reward-title">
+    <button type="button" class="reward__close" id="reward-close" aria-label="닫기">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+    </button>
+    <span class="reward__tag">리워드 광고 · 테스트 모드</span>
+    <h3 id="reward-title">광고를 보는 중이에요</h3>
+    <p>실제 앱에서는 광고가 재생되고,<br>끝까지 보면 상세 비교표가 열려요.</p>
+    <div class="reward__progress"><span id="reward-bar"></span></div>
+    <p class="reward__count"><b id="reward-count">3</b>초</p>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="calc.js"></script>
+<script>
+/*
+ * =====================================================================
+ *  앱인토스(Apps-in-Toss) WebView SDK 3.x 연동 포인트
+ * ---------------------------------------------------------------------
+ *  1) 패키징 : npm install @apps-in-toss/web-framework && npx ait init
+ *              → apps-in-toss.config.ts 의 appName / webView / webBundleDir 설정
+ *  2) 내비게이션 바 : SDK가 기본 제공(로고·이름·더보기·닫기).
+ *       import { NavigationBar } from '@apps-in-toss/web-framework';
+ *       NavigationBar.setOptions({ withTitle: true, theme: 'light' });
+ *  3) 배너 광고 : TossAds.initialize → TossAds.attachBanner(adGroupId, target, {...})
+ *       (테스트 adGroupId: 'ait-ad-test-banner-id', 콘텐츠 폭 340px 미만이면 미노출)
+ *  4) 리워드 광고 : Ads.loadFullScreenAd → Ads.showFullScreenAd
+ *       (show 이벤트의 'userEarnedReward' 에서 보상 지급)
+ *  5) 분석 : Analytics.log({ log_name, log_type, params })
+ *  아래 USE_REAL_SDK 를 true 로 바꾸고 주석 처리된 SDK 호출을 살리면 실제 지면과 붙어요.
+ * =====================================================================
+ */
+(function () {
+  'use strict';
+
+  var USE_REAL_SDK = false; // 앱인토스 번들에 올릴 때 true 로 전환
+  var AD_GROUP_ID = {
+    banner: 'ait-ad-test-banner-id',   // 콘솔에서 발급한 실제 배너 광고 그룹 ID로 교체
+    reward: 'ait-ad-test-reward-id'    // 콘솔에서 발급한 실제 리워드 광고 그룹 ID로 교체
+  };
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+  /* ---------------- 표시 도우미 ---------------- */
+  function won(n) {
+    var v = Math.round(n);
+    if (!isFinite(v)) v = 0;
+    return v.toLocaleString('ko-KR');
+  }
+  function signedWon(n) {
+    var v = Math.round(n);
+    return (v > 0 ? '+' : v < 0 ? '-' : '') + won(Math.abs(v)) + '원';
+  }
+  function signedNum(n) {
+    var v = Math.round(n);
+    return (v > 0 ? '+' : v < 0 ? '-' : '') + won(Math.abs(v));
+  }
+  function rateText(n) {
+    var v = Math.round(n * 100) / 100;
+    return (v % 1 === 0 ? v.toFixed(0) : v.toFixed(2).replace(/0$/, '')) + '%';
+  }
+  /* 막대그래프용 짧은 금액 표기 */
+  function shortWon(n) {
+    var v = Math.round(n);
+    if (Math.abs(v) >= 100000000) return (Math.round(v / 10000000) / 10).toLocaleString('ko-KR') + '억원';
+    if (Math.abs(v) >= 10000) return Math.round(v / 10000).toLocaleString('ko-KR') + '만원';
+    return won(v) + '원';
+  }
+  function paymentLabel(method) {
+    return method === 'principal' ? '첫 달 상환액' : method === 'bullet' ? '월 이자' : '월 상환액';
+  }
+  function numOf(el) {
+    if (!el) return 0;
+    var n = Number(String(el.value).replace(/[^0-9.\-]/g, ''));
+    return isFinite(n) ? n : 0;
+  }
+  function activeValue(groupName) {
+    var group = $('.segmented[data-group="' + groupName + '"]');
+    if (!group) return '';
+    var on = $('button.is-active', group);
+    return on ? on.getAttribute('data-value') : '';
+  }
+
+  /* ---------------- 분석 (Analytics.log 연동 지점) ---------------- */
+  var analyticsQueue = [];
+  function track(name, params) {
+    var payload = { log_name: name, log_type: 'event', params: params || {} };
+    analyticsQueue.push(payload);
+    window.__analytics = analyticsQueue; // 테스트/디버깅용
+    if (!USE_REAL_SDK) return;
+    // [SDK] import { Analytics } from '@apps-in-toss/web-framework';
+    // Analytics.log(payload).catch(function (e) { console.warn(e); });
+  }
+
+  /* ---------------- 입력값 ---------------- */
+  function readDeposit() {
+    return {
+      principal: numOf($('#d-principal')),
+      termMonths: numOf($('#d-term')),
+      elapsedMonths: numOf($('#d-elapsed')),
+      oldRate: numOf($('#d-oldrate')),
+      newRate: numOf($('#d-newrate')),
+      tax: activeValue('tax') === 'exempt' ? 'exempt' : 'taxed',
+      earlyMode: activeValue('earlyMode') === 'amount' ? 'amount' : 'ratio',
+      earlyRatio: numOf($('#d-earlyratio')),
+      earlyInterest: numOf($('#d-earlyamount'))
+    };
+  }
+
+  function readLoan() {
+    return {
+      balance: numOf($('#l-balance')),
+      remainingMonths: numOf($('#l-remain')),
+      totalMonths: numOf($('#l-total')),
+      method: activeValue('method') || 'equal',
+      oldRate: numOf($('#l-oldrate')),
+      newRate: numOf($('#l-newrate')),
+      feeRate: numOf($('#l-feerate')),
+      feeMode: activeValue('feeMode') === 'flat' ? 'flat' : 'prorated',
+      extraCost: numOf($('#l-extra'))
+    };
+  }
+
+  function keyOf(tab, inputs) { return tab + ':' + JSON.stringify(inputs); }
+
+  /* ---------------- 금액 입력 포매팅 ---------------- */
+  function formatInput(el) {
+    var decimal = el.hasAttribute('data-decimal');
+    var v = el.value.replace(/[^0-9.]/g, '');
+    if (!decimal) {
+      v = v.replace(/\./g, '');
+    } else {
+      var parts = v.split('.');
+      v = parts[0] + (parts.length > 1 ? '.' + parts.slice(1).join('').slice(0, 2) : '');
+    }
+    if (v === '' || v === '.') { el.value = ''; return; }
+    var bits = v.split('.');
+    var intPart = bits[0].replace(/^0+(?=\d)/, '') || (bits[0] === '' ? '0' : bits[0]);
+    intPart = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    el.value = bits.length > 1 ? intPart + '.' + bits[1] : intPart;
+  }
+
+  function setInputValue(id, value) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.value = String(value);
+    formatInput(el);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  /* ---------------- 프리셋 칩 ---------------- */
+  $$('.chips[data-target]').forEach(function (group) {
+    group.addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-val]');
+      if (!btn) return;
+      setInputValue(group.getAttribute('data-target'), btn.getAttribute('data-val'));
+      $$('button', group).forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+      track('preset_click', { target: group.getAttribute('data-target'), value: btn.getAttribute('data-val') });
+    });
+  });
+
+  /* ---------------- 세그먼트 컨트롤 ---------------- */
+  $$('.segmented[data-group]').forEach(function (group) {
+    group.addEventListener('click', function (e) {
+      var btn = e.target.closest('button');
+      if (!btn || !group.contains(btn)) return;
+      $$('button', group).forEach(function (b) {
+        b.classList.toggle('is-active', b === btn);
+        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+      });
+      var g = group.getAttribute('data-group');
+      var v = btn.getAttribute('data-value');
+
+      if (g === 'earlyMode') {
+        if (v === 'amount') {
+          $('#d-early-amount-wrap').hidden = false;
+          $('#d-earlyratio-chips').hidden = true;
+          // 지금 비율로 계산되는 이자를 미리 채워 직접 수정하게 해요
+          var nowInputs = readDeposit();
+          nowInputs.earlyMode = 'ratio';
+          var now = SwitchCalc.calcDeposit(nowInputs);
+          if (now.ok) setInputValue('d-earlyamount', Math.round(now.earlyInterest));
+          $('#d-earlyamount').focus();
+        } else {
+          $('#d-early-amount-wrap').hidden = true;
+          $('#d-earlyratio-chips').hidden = false;
+          var ratio = v === 'ratio30' ? 30 : 50;
+          setInputValue('d-earlyratio', ratio);
+          $$('#d-earlyratio-chips button').forEach(function (b) {
+            b.classList.toggle('is-active', Number(b.getAttribute('data-val')) === ratio);
+          });
+        }
+      }
+      if (g === 'feeMode') {
+        $('#l-total-wrap').hidden = v === 'flat';
+      }
+      updateHints();
+      track('segment_change', { group: g, value: v });
+    });
+  });
+
+  /* 직접 입력 모드에서 비율 칩을 숨기되 hidden 입력값은 유지 */
+  $('#d-earlyratio').addEventListener('input', function () {
+    var ratio = numOf(this);
+    $$('#d-earlyratio-chips button').forEach(function (b) {
+      b.classList.toggle('is-active', Number(b.getAttribute('data-val')) === ratio);
+    });
+  });
+
+  function toggleChipsActiveOnInput(el) {
+    var id = el.id;
+    $$('.chips[data-target="' + id + '"]').forEach(function (group) {
+      $$('button', group).forEach(function (b) { b.classList.remove('is-active'); });
+    });
+  }
+
+  $$('input[data-money]').forEach(function (el) {
+    el.addEventListener('input', function () {
+      formatInput(el);
+      toggleChipsActiveOnInput(el);
+      updateHints();
+    });
+    el.addEventListener('blur', function () {
+      // 비어 있으면 0으로 채워 계산이 끊기지 않게 해요 (비율 칩용 숨은 입력은 제외)
+      if (el.value === '' && el.id !== 'd-earlyratio') {
+        el.value = el.hasAttribute('data-decimal') ? '0' : '0';
+        formatInput(el);
+      }
+      updateHints();
+    });
+  });
+
+  /* ---------------- 실시간 힌트 ---------------- */
+  function updateHints() {
+    var dep = SwitchCalc.calcDeposit(readDeposit());
+    var depHint = $('#hint-early');
+    var ratioMode = activeValue('earlyMode') !== 'amount';
+    if (dep.ok) {
+      depHint.innerHTML = '지금 해지하면 이자 <b>' + won(dep.earlyInterest) + '원</b> · 약정대로면 <b>' +
+        won(dep.contractAccrued) + '원</b>' + (ratioMode ? ' (약정금리의 ' + dep.earlyRatio + '%)' : '');
+    } else {
+      depHint.textContent = '값을 입력하면 지금 받는 이자를 보여 드려요.';
+    }
+
+    var loan = SwitchCalc.calcLoan(readLoan());
+    var feeHint = $('#hint-fee');
+    if (loan.ok) {
+      feeHint.innerHTML = '중도상환수수료 <b>' + won(loan.fee) + '원</b> + 부대비용 <b>' + won(loan.extraCost) +
+        '원</b> = <b>' + won(loan.upfront) + '원</b>';
+    } else {
+      feeHint.textContent = '중도상환수수료와 부대비용을 계산해 드려요.';
+    }
+  }
+
+  /* ---------------- 탭 ---------------- */
+  var state = { tab: 'deposit', lastKey: null, rewardedKey: null, result: null, inputs: null };
+
+  $$('.seg [data-tab]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var tab = btn.getAttribute('data-tab');
+      if (tab === state.tab) return;
+      state.tab = tab;
+      $$('.seg [data-tab]').forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      $('#panel-deposit').hidden = tab !== 'deposit';
+      $('#panel-loan').hidden = tab !== 'loan';
+      $('#result').hidden = true;
+      $('#result').innerHTML = '';
+      state.result = null;
+      state.lastKey = null;
+      track('tab_view', { tab: tab });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  /* ---------------- 계산 실행 ---------------- */
+  function calculate(tab) {
+    var errEl = $('#err-' + tab);
+    errEl.classList.remove('is-on');
+    errEl.textContent = '';
+
+    var inputs = tab === 'deposit' ? readDeposit() : readLoan();
+    var r = tab === 'deposit' ? SwitchCalc.calcDeposit(inputs) : SwitchCalc.calcLoan(inputs);
+
+    if (!r.ok) {
+      errEl.textContent = r.error;
+      errEl.classList.add('is-on');
+      return;
+    }
+
+    state.result = r;
+    state.inputs = inputs;
+    state.lastKey = keyOf(tab, inputs);
+
+    var wrap = $('#result');
+    wrap.hidden = false;
+    wrap.classList.remove('is-in');
+    wrap.innerHTML = tab === 'deposit' ? depositResultHTML(r) : loanResultHTML(r);
+    void wrap.offsetWidth; // 애니메이션 리셋
+    wrap.classList.add('is-in');
+    bindResult();
+
+    track(tab === 'deposit' ? 'calc_deposit' : 'calc_loan', {
+      verdict: r.verdict,
+      net: Math.round(tab === 'deposit' ? r.netAfterTax : r.netGain)
+    });
+
+    setTimeout(function () {
+      wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  }
+
+  $('#btn-deposit').addEventListener('click', function () { calculate('deposit'); });
+  $('#btn-loan').addEventListener('click', function () { calculate('loan'); });
+
+  /* ---------------- 결과 렌더 ---------------- */
+  var VERDICT = {
+    switch: { label: '갈아타는 게 이득', cls: 'good' },
+    keep: { label: '지금은 유지가 이득', cls: 'bad' },
+    tie: { label: '차이가 거의 없어요', cls: 'tie' }
+  };
+
+  function depositResultHTML(r) {
+    var v = VERDICT[r.verdict];
+    var t = 1 - r.taxRate;
+    var stay = r.stayFuture * t;
+    var sw = r.switchFuture * t;
+    var max = Math.max(stay, sw, 1);
+    var w = function (x) { return Math.max(8, Math.round((x / max) * 100)); };
+    var be = r.breakEvenRate == null ? null : Math.round(r.breakEvenRate * 100) / 100;
+    var amountCls = r.netAfterTax < -0.5 ? 'is-neg' : (Math.abs(r.netAfterTax) < 0.5 ? 'is-zero' : '');
+    var switchAccent = r.verdict !== 'keep';
+
+    return '' +
+      '<div class="result">' +
+        '<span class="badge badge--' + v.cls + '">' + v.label + '</span>' +
+        '<p class="result__cap">세후 순이득</p>' +
+        '<p class="result__amount ' + amountCls + '">' + signedNum(r.netAfterTax) + '<span class="won">원</span></p>' +
+        '<p class="result__sub">' +
+          (be != null
+            ? '신규 금리가 <b>' + rateText(be) + '</b>보다 높아야 본전이에요.'
+            : '남은 기간이 없어 비교할 수 없어요.') +
+        '</p>' +
+        '<div class="compare">' +
+          '<div class="compare__row' + (switchAccent ? '' : ' compare__row--accent') + '">' +
+            '<span class="compare__label">유지</span>' +
+            '<div class="compare__bar"><span style="width:' + w(stay) + '%"></span></div>' +
+            '<span class="compare__val">' + shortWon(stay) + '</span>' +
+          '</div>' +
+          '<div class="compare__row' + (switchAccent ? ' compare__row--accent' : '') + '">' +
+            '<span class="compare__label">갈아타기</span>' +
+            '<div class="compare__bar"><span style="width:' + w(sw) + '%"></span></div>' +
+            '<span class="compare__val">' + shortWon(sw) + '</span>' +
+          '</div>' +
+          '<p class="compare__foot">남은 ' + r.remainingMonths + '개월 동안 받는 이자(세후)</p>' +
+        '</div>' +
+        '<div class="metrics">' +
+          '<div class="metric"><span>중도해지로 잃는 이자 (세후)</span><b class="is-neg">-' + won(r.forfeited * t) + '원</b></div>' +
+          '<div class="metric"><span>신규 상품에서 ' + (r.addedInterest >= 0 ? '더' : '덜') + ' 받는 이자 (세후)</span><b class="' + (r.addedInterest >= 0 ? 'is-pos' : 'is-neg') + '">' + signedWon(r.addedInterest * t) + '</b></div>' +
+          '<div class="metric"><span>손익분기 신규 금리</span><b>' + (be != null ? rateText(be) : '-') + '</b></div>' +
+        '</div>' +
+        '<button type="button" class="btn-reward" data-action="detail">' +
+          '<span class="ad-chip">AD</span> 광고 보고 상세 비교표 보기' +
+        '</button>' +
+        '<p class="result__note">' + r.taxLabel + ' 기준 · 잔액 ' + won(r.principal) + '원 · ' +
+          r.termMonths + '개월 중 ' + r.elapsedMonths + '개월 경과</p>' +
+      '</div>';
+  }
+
+  function loanResultHTML(r) {
+    var v = VERDICT[r.verdict];
+    var max = Math.max(r.oldTotalInterest, r.newTotalInterest, 1);
+    var w = function (x) { return Math.max(8, Math.round((x / max) * 100)); };
+    var amountCls = r.netGain < -0.5 ? 'is-neg' : (Math.abs(r.netGain) < 0.5 ? 'is-zero' : '');
+    var beText = r.breakEvenMonth != null ? r.breakEvenMonth + '개월' : '회수 불가';
+    var newAccent = r.interestSaving > 0;
+    var subText = r.breakEvenMonth != null
+      ? '수수료와 부대비용은 <b>' + r.breakEvenMonth + '개월</b>이면 회수돼요.'
+      : (r.interestSaving <= 0 ? '신규 금리가 더 높아 이자 절감이 없어요.' : '드는 비용 없이 바로 이득이에요.');
+
+    return '' +
+      '<div class="result">' +
+        '<span class="badge badge--' + v.cls + '">' + v.label + '</span>' +
+        '<p class="result__cap">이자 절감에서 비용을 뺀 순이익</p>' +
+        '<p class="result__amount ' + amountCls + '">' + signedNum(r.netGain) + '<span class="won">원</span></p>' +
+        '<p class="result__sub">' + subText + '</p>' +
+        '<div class="compare">' +
+          '<div class="compare__row' + (newAccent ? '' : ' compare__row--accent') + '">' +
+            '<span class="compare__label">기존</span>' +
+            '<div class="compare__bar"><span style="width:' + w(r.oldTotalInterest) + '%"></span></div>' +
+            '<span class="compare__val">' + shortWon(r.oldTotalInterest) + '</span>' +
+          '</div>' +
+          '<div class="compare__row' + (newAccent ? ' compare__row--accent' : '') + '">' +
+            '<span class="compare__label">신규</span>' +
+            '<div class="compare__bar"><span style="width:' + w(r.newTotalInterest) + '%"></span></div>' +
+            '<span class="compare__val">' + shortWon(r.newTotalInterest) + '</span>' +
+          '</div>' +
+          '<p class="compare__foot">남은 ' + r.remainingMonths + '개월 동안 내는 총 이자</p>' +
+        '</div>' +
+        '<div class="metrics">' +
+          '<div class="metric"><span>' + paymentLabel(r.method) + '</span><b>' + won(r.oldPayment) + ' → ' + won(r.newPayment) + '원</b></div>' +
+          '<div class="metric"><span>총 이자 절감</span><b class="' + (r.interestSaving >= 0 ? 'is-pos' : 'is-neg') + '">' + signedWon(r.interestSaving) + '</b></div>' +
+          '<div class="metric"><span>수수료·부대비용</span><b class="is-neg">-' + won(r.upfront) + '원</b></div>' +
+          '<div class="metric"><span>수수료 회수 기간</span><b>' + beText + '</b></div>' +
+        '</div>' +
+        '<button type="button" class="btn-reward" data-action="detail">' +
+          '<span class="ad-chip">AD</span> 광고 보고 상세 비교표 보기' +
+        '</button>' +
+        '<p class="result__note">' + methodLabel(r.method) + ' · 잔액 ' + won(r.balance) + '원 · 기존 ' +
+          rateText(r.oldRate) + ' → 신규 ' + rateText(r.newRate) + '</p>' +
+      '</div>';
+  }
+
+  function methodLabel(m) {
+    return m === 'principal' ? '원금균등' : m === 'bullet' ? '만기일시' : '원리금균등';
+  }
+
+  function bindResult() {
+    var btn = $('#result .btn-reward');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        track('detail_click', { gate: 'rewarded_ad' });
+        if (state.rewardedKey === state.lastKey) {
+          openDetail();
+        } else {
+          startReward();
+        }
+      });
+    }
+  }
+
+  /* ---------------- 리워드 광고 ---------------- */
+  var rewardTimer = null;
+
+  function startReward() {
+    if (!state.result) return;
+    var el = $('#reward');
+    el.hidden = false;
+    // 다음 프레임에 열어 CSS 트랜지션 적용
+    requestAnimationFrame(function () { el.classList.add('is-open'); });
+
+    var left = 3;
+    $('#reward-count').textContent = '3';
+    var bar = $('#reward-bar');
+    bar.style.transition = 'none';
+    bar.style.width = '0%';
+    requestAnimationFrame(function () {
+      bar.style.transition = 'width 3s linear';
+      bar.style.width = '100%';
+    });
+
+    track('rewarded_ad_request', { adGroupId: AD_GROUP_ID.reward });
+
+    // [SDK] 실제 연동 시 아래 주석을 살리고 시뮬레이션 타이머를 지워요.
+    // Ads.loadFullScreenAd({
+    //   options: { adGroupId: AD_GROUP_ID.reward },
+    //   onEvent: function (event) {
+    //     if (event.type !== 'loaded') return;
+    //     Ads.showFullScreenAd({
+    //       options: { adGroupId: AD_GROUP_ID.reward },
+    //       onEvent: function (e) {
+    //         if (e.type === 'userEarnedReward') { completeReward(); }
+    //         if (e.type === 'dismissed') { closeReward(false); }
+    //       },
+    //       onError: function () { closeReward(false); }
+    //     });
+    //   },
+    //   onError: function () { closeReward(false); }
+    // });
+
+    clearInterval(rewardTimer);
+    rewardTimer = setInterval(function () {
+      left -= 1;
+      $('#reward-count').textContent = String(Math.max(0, left));
+      if (left <= 0) {
+        clearInterval(rewardTimer);
+        completeReward();
+      }
+    }, 1000);
+  }
+
+  function closeReward(granted) {
+    clearInterval(rewardTimer);
+    var el = $('#reward');
+    el.classList.remove('is-open');
+    setTimeout(function () { el.hidden = true; }, 200);
+    if (!granted) track('rewarded_ad_dismissed', {});
+  }
+
+  function completeReward() {
+    closeReward(true);
+    state.rewardedKey = state.lastKey;
+    track('rewarded_ad_completed', { purpose: 'detail' });
+    openDetail();
+  }
+
+  $('#reward-close').addEventListener('click', function () { closeReward(false); });
+  $('#reward').addEventListener('click', function (e) {
+    if (e.target === $('#reward')) closeReward(false);
+  });
+
+  /* ---------------- 상세 시트 ---------------- */
+  function depositDetailHTML(r) {
+    var be = r.breakEvenRate == null ? null : Math.round(r.breakEvenRate * 100) / 100;
+
+    return '' +
+      '<div class="detail-hero">' +
+        '<p class="detail-hero__cap">세후 순이득</p>' +
+        '<p class="detail-hero__amount ' + (r.netAfterTax < 0 ? 'is-neg' : '') + '">' + signedWon(r.netAfterTax) + '</p>' +
+        '<p class="detail-hero__sub">' + r.taxLabel + ' · 단리 기준</p>' +
+      '</div>' +
+      '<table class="tbl">' +
+        '<tr><td>지금까지 약정 이자 (세전, ' + r.elapsedMonths + '개월)</td><td>' + won(r.contractAccrued) + '원</td></tr>' +
+        '<tr><td>중도해지로 받는 이자</td><td>' + won(r.earlyInterest) + '원</td></tr>' +
+        '<tr><td>중도해지로 잃는 이자 (세전)</td><td class="is-neg">-' + won(r.forfeited) + '원</td></tr>' +
+        '<tr><td>유지할 때 총 이자 (세전, ' + r.termMonths + '개월)</td><td>' + won(r.contractAccrued + r.stayFuture) + '원</td></tr>' +
+        '<tr><td>갈아탈 때 총 이자 (세전)</td><td>' + won(r.earlyInterest + r.switchFuture) + '원</td></tr>' +
+        '<tr><td>세전 차이</td><td>' + signedWon(r.netPreTax) + '</td></tr>' +
+        '<tr class="is-total"><td>세후 순이득</td><td class="' + (r.netAfterTax < 0 ? 'is-neg' : 'is-pos') + '">' + signedWon(r.netAfterTax) + '</td></tr>' +
+        '<tr class="is-total"><td>손익분기 신규 금리</td><td>' + (be != null ? rateText(be) : '-') + '</td></tr>' +
+      '</table>' +
+      '<h4 class="detail-h">계산에 쓴 값</h4>' +
+      '<ul class="bullets">' +
+        '<li>잔액 ' + won(r.principal) + '원, ' + r.termMonths + '개월 중 ' + r.elapsedMonths + '개월 경과</li>' +
+        '<li>기존 ' + rateText(r.oldRate) + ' → 신규 ' + rateText(r.newRate) + ', 중도해지이율 약정금리의 ' + r.earlyRatio + '%</li>' +
+        '<li>남은 기간은 ' + r.remainingMonths + '개월로 양쪽을 같게 맞춰 비교했어요</li>' +
+        '<li>세율 ' + (r.taxRate === 0 ? '0%(비과세)' : '15.4%(소득세 14% + 지방소득세 1.4%)') + ', 단리 기준</li>' +
+      '</ul>' +
+      '<p class="compare__foot">갈아탈 때는 해지 이자(세후)를 원금에 더해 굴리는 것으로 계산했어요.</p>';
+  }
+
+  function loanDetailHTML(r) {
+    var feeBasis = '';
+    if (r.feeMode === 'prorated' && r.feeBasis) {
+      feeBasis = ' (' + r.feeBasis.totalMonths + '개월 중 ' + r.feeBasis.remainingMonths + '개월 잔존 일할)';
+    } else {
+      feeBasis = ' (정률)';
+    }
+    var milestones = '';
+    [12, 24, 36, 48, 60, 84, 120].forEach(function (m) {
+      if (m > r.remainingMonths) return;
+      var row = r.monthlyRows[m - 1];
+      if (!row) return;
+      milestones += '<tr><td>' + m + '개월 누적 절감</td><td>' + signedWon(row.cumulative) + '</td></tr>';
+    });
+    if (!milestones) {
+      var last = r.monthlyRows[r.monthlyRows.length - 1];
+      milestones = '<tr><td>' + r.remainingMonths + '개월 누적 절감</td><td>' + signedWon(last ? last.cumulative : 0) + '</td></tr>';
+    }
+
+    return '' +
+      '<div class="detail-hero">' +
+        '<p class="detail-hero__cap">이자 절감에서 비용을 뺀 순이익</p>' +
+        '<p class="detail-hero__amount ' + (r.netGain < 0 ? 'is-neg' : '') + '">' + signedWon(r.netGain) + '</p>' +
+        '<p class="detail-hero__sub">' + methodLabel(r.method) + ' · 남은 ' + r.remainingMonths + '개월</p>' +
+      '</div>' +
+      '<table class="tbl">' +
+        '<tr><td>기존 ' + paymentLabel(r.method) + '</td><td>' + won(r.oldPayment) + '원</td></tr>' +
+        '<tr><td>신규 ' + paymentLabel(r.method) + '</td><td>' + won(r.newPayment) + '원</td></tr>' +
+        '<tr><td>납입액 차이</td><td class="' + (r.paymentDiff <= 0 ? 'is-pos' : 'is-neg') + '">' + signedWon(r.paymentDiff) + '</td></tr>' +
+        '<tr><td>기존 총 이자</td><td>' + won(r.oldTotalInterest) + '원</td></tr>' +
+        '<tr><td>신규 총 이자</td><td>' + won(r.newTotalInterest) + '원</td></tr>' +
+        '<tr><td>총 이자 절감</td><td class="' + (r.interestSaving >= 0 ? 'is-pos' : 'is-neg') + '">' + signedWon(r.interestSaving) + '</td></tr>' +
+        '<tr><td>중도상환수수료' + feeBasis + '</td><td class="is-neg">-' + won(r.fee) + '원</td></tr>' +
+        '<tr><td>부대비용</td><td class="is-neg">-' + won(r.extraCost) + '원</td></tr>' +
+        '<tr class="is-total"><td>순이익</td><td class="' + (r.netGain < 0 ? 'is-neg' : 'is-pos') + '">' + signedWon(r.netGain) + '</td></tr>' +
+        '<tr class="is-total"><td>수수료 회수 기간</td><td>' + (r.breakEvenMonth != null ? r.breakEvenMonth + '개월' : '회수 불가') + '</td></tr>' +
+      '</table>' +
+      '<h4 class="detail-h">시간이 지나면</h4>' +
+      '<table class="tbl">' + milestones + '</table>' +
+      '<h4 class="detail-h">계산에 쓴 값</h4>' +
+      '<ul class="bullets">' +
+        '<li>잔액 ' + won(r.balance) + '원, 기존 ' + rateText(r.oldRate) + ' → 신규 ' + rateText(r.newRate) + '</li>' +
+        '<li>중도상환수수료율 ' + rateText(r.feeRate) + (r.feeMode === 'flat' ? ' 정률' : ' 잔존기간 일할') + '</li>' +
+        '<li>원리금균등은 매월 같은 금액, 원금균등은 매월 원금이 같아 납입액이 줄어요</li>' +
+        '<li>중도상환수수료 3년 경과 면제 등 약관 특례는 반영하지 않았어요</li>' +
+      '</ul>';
+  }
+
+  function openDetail() {
+    var r = state.result;
+    if (!r) return;
+    var wrap = $('#sheet');
+    $('.sheet__foot').hidden = false;
+    $('#sheet-title').textContent = r.kind === 'deposit' ? '예·적금 상세 비교' : '대출 상세 비교';
+    $('#sheet-sub').textContent = '리워드 광고 시청 보상으로 열렸어요';
+    $('#sheet-body').innerHTML = r.kind === 'deposit' ? depositDetailHTML(r) : loanDetailHTML(r);
+    $('#overlay').classList.add('is-open');
+    wrap.classList.add('is-open');
+    wrap.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    track('detail_view', { kind: r.kind });
+  }
+
+  function closeSheet() {
+    $('#overlay').classList.remove('is-open');
+    $('#sheet').classList.remove('is-open');
+    $('#sheet').setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+
+  $('#sheet-close').addEventListener('click', closeSheet);
+  $('#overlay').addEventListener('click', closeSheet);
+
+  /* ---------------- 저장 / 토스트 ---------------- */
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('is-on'); }, 2200);
+  }
+
+  $('#sheet-save').addEventListener('click', function () {
+    var r = state.result;
+    if (!r) return;
+    try {
+      var key = 'switchCalc.saved';
+      var list = JSON.parse(localStorage.getItem(key) || '[]');
+      list.unshift({
+        savedAt: new Date().toISOString(),
+        kind: r.kind,
+        summary: r.kind === 'deposit'
+          ? { netAfterTax: Math.round(r.netAfterTax), breakEvenRate: r.breakEvenRate }
+          : { netGain: Math.round(r.netGain), breakEvenMonth: r.breakEvenMonth },
+        inputs: state.inputs
+      });
+      localStorage.setItem(key, JSON.stringify(list.slice(0, 20)));
+      toast('비교 결과를 저장했어요');
+      track('result_saved', { kind: r.kind });
+    } catch (e) {
+      toast('이 화면에서는 저장할 수 없어요');
+    }
+  });
+
+  /* ---------------- 계산 기준 안내 ---------------- */
+  $('#btn-info').addEventListener('click', function () {
+    var wrap = $('#sheet');
+    $('.sheet__foot').hidden = true;
+    $('#sheet-title').textContent = '계산 기준';
+    $('#sheet-sub').textContent = '결과를 볼 때 참고해 주세요';
+    $('#sheet-body').innerHTML =
+      '<div class="detail-hero">' +
+        '<p class="detail-hero__cap">예·적금</p>' +
+        '<p class="detail-hero__sub" style="margin-top:6px">잔액 × 연이율 × 개월/12 의 단리로 계산해요. 적금은 납입이 끝난 잔액을 기준으로 단순화했어요. 중도해지이율은 약정금리의 10~100% 또는 직접 입력한 이자로 반영하고, 갈아탈 때는 세후 해지이자를 원금에 더해 굴려요.</p>' +
+      '</div>' +
+      '<h4 class="detail-h">대출</h4>' +
+      '<ul class="bullets">' +
+        '<li>원리금균등·원금균등·만기일시 모두 월별 상환 스케줄을 실제로 계산해요.</li>' +
+        '<li>중도상환수수료는 잔존기간 일할(수수료율 × 잔존/총기간) 또는 정률로 계산해요.</li>' +
+        '<li>수수료 회수 기간은 매월 아낀 이자를 누적해 비용을 넘는 첫 달이에요.</li>' +
+      '</ul>' +
+      '<h4 class="detail-h">세금</h4>' +
+      '<ul class="bullets"><li>일반과세 15.4%(소득세 14% + 지방소득세 1.4%), 비과세 0%.</li></ul>' +
+      '<p class="compare__foot">실제 금융회사 약관·금리 변동·우대조건은 반영하지 않았어요.</p>';
+    $('#overlay').classList.add('is-open');
+    wrap.classList.add('is-open');
+    wrap.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  });
+
+  /* ---------------- 배너 광고 초기화 지점 ---------------- */
+  function initBanner() {
+    if (!USE_REAL_SDK) return; // 테스트 모드에서는 자리표시자 유지
+    // [SDK] import { TossAds } from '@apps-in-toss/web-framework';
+    // if (!TossAds.initialize.isSupported()) return;
+    // TossAds.initialize({
+    //   callbacks: {
+    //     onInitialized: function () {
+    //       TossAds.attachBanner(AD_GROUP_ID.banner, document.getElementById('banner-container'), {
+    //         theme: 'auto', tone: 'grey', variant: 'expanded',
+    //         callbacks: { onAdViewable: function () { track('banner_viewable', {}); } }
+    //       });
+    //     },
+    //     onInitializationFailed: function (err) { console.warn('banner init failed', err); }
+    //   }
+    // });
+  }
+
+  /* ---------------- 시작 ---------------- */
+  function syncChipStates() {
+    $$('.chips[data-target]').forEach(function (group) {
+      var input = document.getElementById(group.getAttribute('data-target'));
+      if (!input) return;
+      var v = Number(String(input.value).replace(/[^0-9.]/g, ''));
+      $$('button', group).forEach(function (b) {
+        b.classList.toggle('is-active', Number(b.getAttribute('data-val')) === v);
+      });
+    });
+  }
+
+  function boot() {
+    $$('input[data-money]').forEach(formatInput);
+    syncChipStates();
+    updateHints();
+    initBanner();
+    track('screen_view', { screen: 'calculator' });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+  // 테스트/디버깅용 노출
+  window.__switchCalcApp = {
+    state: state,
+    calculate: calculate,
+    readDeposit: readDeposit,
+    readLoan: readLoan,
+    analytics: function () { return analyticsQueue.slice(); }
+  };
+})();
+</script>
+</body>
+</html>
